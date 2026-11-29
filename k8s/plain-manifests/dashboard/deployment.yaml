@@ -16,12 +16,12 @@ spec:
     spec:
       containers:
         - name: dashboard
-          image: areddy2060/finovra-dashboard:1.0.5
+          image: areddy2060/finovra-dashboard:1.0.5   # new tag with nginx + RBAC
           ports:
-            - containerPort: 3000
+            - containerPort: 8080          # nginx (Service should target this)
           env:
             - name: PORT
-              value: "3000"
+              value: "3000"                # node, behind nginx
             - name: VERSION
               value: "1.0.0"
             - name: SERVICES
@@ -29,17 +29,34 @@ spec:
           livenessProbe:
             httpGet:
               path: /
-              port: 3000
-            initialDelaySeconds: 3
+              port: 8080
+            initialDelaySeconds: 5
           readinessProbe:
             httpGet:
               path: /
-              port: 3000
-            initialDelaySeconds: 3
+              port: 8080
+            initialDelaySeconds: 5
+          volumeMounts:
+            - name: rbac-data
+              mountPath: /data
           resources:
             requests:
               cpu: 50m
-              memory: 64Mi
+              memory: 96Mi
             limits:
-              cpu: 100m
-              memory: 128Mi
+              cpu: 200m
+              memory: 256Mi
+      volumes:
+        - name: rbac-data
+          persistentVolumeClaim:
+            claimName: dashboard-rbac-data
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dashboard-rbac-data
+spec:
+  accessModes: ["ReadWriteOnce"]   # use ReadWriteMany + an RWX storageClassName if you scale across nodes
+  resources:
+    requests:
+      storage: 100Mi
